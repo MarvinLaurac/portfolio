@@ -49,7 +49,7 @@ function Logo() {
   }, []);
 
   return (
-    <div className={styles.logo}>
+    <div className={styles.logo} data-cinema>
       {!unavailable && (
         <video
           ref={film}
@@ -77,6 +77,7 @@ export function Welcome({ initialError }: { initialError?: string }) {
   const field = useRef<HTMLInputElement>(null);
   const prepared = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState(
     initialError === "unavailable" ? unavailable : initialError === "invalid" ? invalid : ""
@@ -118,6 +119,19 @@ export function Welcome({ initialError }: { initialError?: string }) {
         body: data,
       });
       if (response.status === 204) {
+        setAccepted(true);
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          if (window.matchMedia("(pointer: coarse)").matches && !document.hidden) {
+            try { navigator.vibrate?.(16); } catch { /* Le retour tactile est facultatif. */ }
+          }
+          const paper = form.querySelector("label");
+          const { left, top, width, height } = (paper || form).getBoundingClientRect();
+          // La validation est terminée. Seule la position du billet passe au chat.
+          try {
+            sessionStorage.setItem("pigment-entry", JSON.stringify({ left, top, width, height, at: Date.now() }));
+          } catch { /* Navigation normale si le stockage est bloqué. */ }
+          await new Promise(resolve => window.setTimeout(resolve, 275));
+        }
         window.location.replace("/pigment");
         return;
       }
@@ -132,7 +146,7 @@ export function Welcome({ initialError }: { initialError?: string }) {
   }
 
   return (
-    <main className={styles.welcome}>
+    <main className={styles.welcome} data-accepted={accepted}>
       <Script src="/accueil/reseau.js" strategy="afterInteractive" />
       <Logo />
       <h1>
@@ -140,26 +154,35 @@ export function Welcome({ initialError }: { initialError?: string }) {
         <span>sur le site de Marvin Laurac</span>
       </h1>
       <form className={styles.form} action="/pigment" method="post" onSubmit={submit} aria-busy={busy}>
-        <label className="sr-only" htmlFor="access">Code d’accès</label>
-        <input
-          id="access"
-          name="code"
-          type="password"
-          placeholder="Saisissez votre code"
-          autoComplete="current-password"
-          required
-          maxLength={128}
-          ref={field}
-          onFocus={prepare}
-          readOnly={busy}
-          aria-invalid={Boolean(error)}
-          aria-describedby="feedback"
-          onChange={() => { if (error) setError(""); }}
-        />
+        <label className={styles.ticket} htmlFor="access">
+          <span className="sr-only">Code d’accès</span>
+          <input
+            id="access"
+            name="code"
+            type="password"
+            placeholder="Saisissez votre code"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+            ref={field}
+            onFocus={prepare}
+            readOnly={busy}
+            aria-invalid={Boolean(error)}
+            aria-describedby="feedback"
+            onChange={() => { if (error) setError(""); }}
+          />
+          {accepted && <span className={styles.graph} aria-hidden="true">
+            {[8, 13, 11, 17, 14, 20, 24].map((height, index) => (
+              <i key={height} style={{ height, animationDelay: index * 14 + "ms" }} />
+            ))}
+          </span>}
+        </label>
         <button type="submit" disabled={busy} aria-label="Continuer">
-          <Image unoptimized src="/accueil/continuer.svg" width={20} height={20} alt="" />
+          <Image unoptimized src="/accueil/continuer.svg" width={22} height={22} alt="" />
         </button>
-        <p id="feedback" role="alert">{error || (slow ? "Le serveur dormait, il se réveille. Merci de patienter ou de rafraîchir la page." : "")}</p>
+        <p id="feedback" role="status" data-error={Boolean(error)}>
+          {error || (accepted ? <span className="sr-only">Code validé</span> : slow ? "Ouverture de votre espace en cours…" : "")}
+        </p>
       </form>
     </main>
   );

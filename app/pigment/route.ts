@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { recordEntry } from "@/lib/usage";
 import { endSession, hasSession, startSession } from "@/lib/pigment-session";
 
 export const dynamic = "force-dynamic";
@@ -24,25 +24,14 @@ export async function GET() {
 
   // La conversation est servie uniquement après validation de la session.
   const source = path.join(process.cwd(), "app", "pigment");
-  const [html, css, replies, visuals, dashboards, script] = await Promise.all([
-    readFile(path.join(source, "conversation.html"), "utf8"),
-    readFile(path.join(source, "conversation.css"), "utf8"),
-    readFile(path.join(source, "replies.js"), "utf8"),
-    readFile(path.join(source, "visuals.js"), "utf8"),
-    readFile(path.join(source, "dashboards.js"), "utf8"),
-    readFile(path.join(source, "conversation.js"), "utf8"),
-  ]);
-  const nonce = randomBytes(18).toString("base64");
-  const body = html
-    .replace("__nonce__", nonce)
-    .replace("/* styles */", () => css)
-    .replace("/* interaction */", () => [replies, visuals, dashboards, script].join("\n"));
+  const body = await readFile(path.join(source, "conversation.html"), "utf8");
   return new Response(body, {
     headers: {
       ...noCache,
       "Content-Type": "text/html; charset=utf-8",
+      Link: '</accueil/licences.txt>; rel="license"',
       "X-Robots-Tag": "noindex, nofollow",
-      "Content-Security-Policy": `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self' 'nonce-${nonce}'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`,
+      "Content-Security-Policy": `default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'`,
     },
   });
 }
@@ -77,6 +66,7 @@ export async function POST(request: Request) {
       : go("/");
   }
   const result = await startSession(form.get("code"));
+  if (result === "success") recordEntry();
   if (request.headers.get("accept") === "application/json") {
     const status = result === "success" ? 204 : result === "invalid" ? 401 : 503;
     return new Response(null, { status, headers: noCache });

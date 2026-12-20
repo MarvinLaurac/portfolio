@@ -14,7 +14,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 48px 24px;
+  padding: 40px 22px clamp(40px, 13svh, 126px);
   background: #f8f8f8;
   color: #141414;
   font-family: "DM Sans", sans-serif;
@@ -24,7 +24,7 @@
 
 .logo {
   position: relative;
-  width: min(248px, 42vw, 36svh);
+  width: min(236px, 48vw, 36svh);
   aspect-ratio: 1;
   background: center / contain no-repeat url("/accueil/cinema.png");
   mix-blend-mode: darken;
@@ -51,8 +51,8 @@
 .replay:focus-visible { outline: 2px solid #536a85; outline-offset: 3px; }
 
 .welcome h1 {
-  font-size: clamp(23px, 5.85vw, 29px);
-  font-weight: 490;
+  font-size: clamp(26px, 6.9vw, 31px);
+  font-weight: 500;
   line-height: 1.18;
   letter-spacing: -0.042em;
   text-align: center;
@@ -62,95 +62,131 @@
 .welcome h1 span {
   display: block;
   margin-top: 2px;
-  font-size: clamp(15px, 4vw, 18px);
-  font-weight: 375;
+  font-size: clamp(16px, 4vw, 18px);
+  font-weight: 400;
   line-height: 1.4;
   letter-spacing: -0.02em;
   color: #55575c;
 }
 
+
 .form {
+  --stub: 60px;
   position: relative;
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(100%, 352px);
-  height: 52px;
-  padding: 0 8px 0 16px;
-  background: white;
-  border: 1px solid #dee0e3;
-  border-radius: 9px;
-  transition: border-color 160ms ease;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  width: min(100%, 388px);
+  height: 60px;
 }
-
-.form:focus-within { border-color: #9198a3; }
-.form:has(input[aria-invalid="true"]) { border-color: #c97776; }
-
+.ticket, .form button {
+  position: relative;
+  background: white;
+  border-radius: 10px 0 0 10px;
+  transition: background-color .18s, border-color .18s;
+}
+.ticket {
+  border: 1px solid #dddfe3;
+  border-right: 0;
+  overflow: hidden;
+  mask: radial-gradient(circle 6px at top right, transparent 90%, black),
+        radial-gradient(circle 6px at bottom right, transparent 90%, black);
+  mask-composite: intersect;
+}
+.ticket:focus-within { border-color: #9da4ae; }
+.ticket:has(input[aria-invalid="true"]) { border-color: #c97776; }
 .form input {
-  flex: 1;
-  min-width: 0;
+  display: block;
+  width: 100%;
   height: 100%;
   border: 0;
   outline: 0;
+  padding: 0 19px;
   background: transparent;
-  font-size: 16px;
-  line-height: 24px;
-  letter-spacing: -0.0125em;
+  color: #25272b;
+  font: inherit;
+  font-size: 19px;
+  letter-spacing: 7px;
+  caret-color: #25272b;
 }
-.form input::placeholder { color: #717780; opacity: 1; letter-spacing: -0.028em; }
-
+.form input::placeholder { font-size: 16px; color: #747983; opacity: 1; letter-spacing: -.016em; }
 .form button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  background: #202225;
-  transition: background-color 150ms ease;
+  background: #ecedef;
+  border-radius: 0 10px 10px 0;
+  mask: radial-gradient(circle 6px at top left, transparent 90%, black),
+        radial-gradient(circle 6px at bottom left, transparent 90%, black);
+  mask-composite: intersect;
 }
-
-.form button:hover { background: #35383c; }
-.form button:focus-visible { outline: 2px solid #646a72; outline-offset: 3px; }
-.form button:disabled { cursor: progress; opacity: .6; }
-.form[aria-busy="true"] button img { display: none; }
-.form[aria-busy="true"] button::before {
+.form button::before {
   content: "";
-  width: 15px;
-  height: 15px;
-  border: 1.5px solid #ffffff73;
-  border-top-color: white;
-  border-radius: 50%;
-  animation: waiting .75s linear infinite;
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 40px;
+  background: repeating-linear-gradient(#a7abb2 0 3px,transparent 3px 6px);
 }
-@keyframes waiting { to { transform: rotate(360deg); } }
+.form button img { filter: brightness(.34); }
+.form:has(input:not(:placeholder-shown)) button,
+.form button:is(:hover,:focus-visible) { background: #17191e; }
+.form:has(input:not(:placeholder-shown)) button img,
+.form button:is(:hover,:focus-visible) img { filter: none; }
+.form button:focus-visible { outline: 2px solid #94b6ed; outline-offset: -5px; }
+.form button:disabled { cursor: progress; }
 .form p {
   position: absolute;
-  top: calc(100% + 9px);
-  left: 0;
+  top: calc(100% + 10px);
   width: 100%;
-  color: #a33030;
+  color: #596474;
   font-size: 14px;
   line-height: 20px;
 }
-
-@media (max-width: 520px) {
-  .welcome { gap: 7px; }
-  .logo { width: min(198px, 49vw, 32svh); }
-  .form { width: min(100%, 310px); height: 49px; padding: 0 7px 0 14px; }
-  .form button { width: 33px; height: 33px; }
-  .welcome h1 span { margin-top: 2px; }
+.form p[data-error="true"] { color: #a33030; }
+.graph {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: 24px;
 }
-
+.graph i { display: block; width: 7px; background: #89b4fa; border-radius: 1.5px; }
+.graph i:last-child { background: #155cec; }
+.welcome[data-accepted="true"] .form input { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .form[aria-busy="true"] button img { animation: waiting .6s .45s alternate infinite; }
+  .welcome[data-accepted="true"] .form button {
+    transform: translate(11px,-3px) rotate(4deg);
+    transition: transform .26s cubic-bezier(.23,.82,.25,1);
+  }
+  .welcome[data-accepted="true"] .ticket { border-right: 1px solid #dddfe3; }
+  .welcome[data-accepted="true"] :is(.logo,h1) {
+    opacity: 0;
+    transform: translateY(-42px);
+    transition: opacity .25s ease-in, transform .34s ease;
+  }
+  .graph i { animation: build .19s cubic-bezier(.23,.82,.25,1) backwards; }
+}
+@keyframes waiting { to { transform: translateX(3px); opacity: .6; } }
+@keyframes build {
+  from { height: 7px; transform: translate(-60px,-8px); border-radius: 50%; background: #25272b; }
+}
+@media (max-width: 520px) {
+  .welcome { gap: 9px; padding-bottom: 17svh; }
+  .logo { width: min(197px, 51vw, 32svh); }
+  .form { --stub: 54px; width: min(100%,346px); height: 56px; margin-top: 18px; }
+  .welcome h1 span { font-size: 16px; }
+}
 @media (max-height: 540px) {
-  .welcome { padding-block: 22px 32px; gap: 6px; }
-  .logo { width: min(150px, 34svh); }
-  .form { margin-top: 6px; }
+  .welcome { padding-block: 18px 38px; gap: 6px; }
+  .logo { width: min(141px, 27svh); }
+  .form { margin-top: 6px; height: 49px; }
   .welcome h1 { font-size: 22px; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .logo video, .replay { display: none; }
-  .form, .form button { transition: none; }
-  .form[aria-busy="true"] button::before { animation: none; }
+  .ticket, .form button { transition: none; }
 }

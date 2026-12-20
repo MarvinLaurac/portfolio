@@ -73,6 +73,12 @@ async function nexus(method: "POST" | "GET" | "DELETE", id?: string) {
   return response;
 }
 
+// Réservé au code de l’interface, sans données. Toute requête métier reste
+// soumise à une vérification de session auprès du service.
+export function hasSessionCookie() {
+  return Boolean(readTrial());
+}
+
 export async function activeTrial(trial: Trial) {
   if (trial.expires <= Date.now()) return false;
   if (!shared) return trials.get(trial.id) === trial;

@@ -1,8 +1,8 @@
 // Seule la maquette publique est disponible hors ligne.
 // Changer la version si un des fichiers de secours évolue.
-const version = "pigment-hors-ligne-1";
+const version = "pigment-hors-ligne-2";
 const fallback = "/hors-connexion.html";
-const resources = [fallback, "/accueil/reseau.js", "/accueil/dm-sans.woff2"];
+const resources = [fallback, "/ml.svg", "/accueil/reseau.js", "/accueil/dm-sans.woff2"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
