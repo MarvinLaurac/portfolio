@@ -37,3 +37,6 @@ next-env.d.ts
 
 # cache audio Solène (généré localement, ne pas commiter)
 .tts-cache/
+
+# IA de dictée hors ligne, préparée par scripts/prepare-dictation.py
+/public/dictee/
