@@ -1198,7 +1198,7 @@ function reportMarkup(report){
  if(market||agent)for(const r of rows)if(r.url&&r.url!==r.etude)refs.add(r.url,r.titre||r.tour||report.annonce?.titre||'');
  for(const link of report.links||[])if(link.url)refs.add(link.url,link.name);
  const compact=mode==='text'||mode==='kpi';
- const details=publicationDetails(refs,report);
+ const details=report.context.kind==='scenario'&&report.conversational?'':publicationDetails(refs,report);
  const provenance=details||(!agent&&origins?.length?'<span class="meta">'+origins.map(value=>esc(serviceMessage(value))).join(' · ')+'</span>':'');
  const csv=rows.length&&(!compact||!market&&!agent)?button('export','Exporter en CSV'):'';
  const picker=report.conversational?'':visualPicker(report,board?'board':small?'compact':undefined);
@@ -1795,15 +1795,17 @@ function cancelWork(){
  switchState('idle',hasResult()?periodTitle():'');hint.textContent=''
 }
 function lastData(){
- return current?.report?.conversational?(memory.findLast(item=>!item.report?.conversational)||current):current
+ const contextual=item=>!item?.report?.conversational||item?.context?.kind==='scenario';
+ return contextual(current)?current:(memory.findLast(contextual)||current)
 }
 function questionPayload(q){
  const contextItem=lastData(),ctx=contextItem?.context||{};
  // Le rôle de l’agent n’est pas un type de dossier. Garder la portée de la question précédente.
  const last=ctx.kind==='agent'?(['transport','sales','market'][project]||'other'):(ctx.kind||contextItem?.type||'');
  return {
+  ...(ctx.kind==='scenario'&&ctx.scenario?{scenario:ctx.scenario}:{}),
   dossier:dossiers[project].id,transport_pct:contextItem?.rate??contextItem?.report?.transport?.pct??null,
-  portefeuille:contextItem?.report?.portefeuille||null,text:formatQuestion(q,dossiers[project].id,ctx),sources:[...selected],state:planState,last,
+  portefeuille:contextItem?.report?.portefeuille||null,text:ctx.kind==='scenario'?q:formatQuestion(q,dossiers[project].id,ctx),sources:[...selected],state:planState,last,
   periode:dossiers[project].id==='transport'?currentPeriod().id:'',
   year:ctx.year||Y(),months:ctx.months||[],field:ctx.field||'revenue',section:ctx.section||'',
   growth:contextItem?.growth??null,horizon:contextItem?.horizon||12
@@ -1847,12 +1849,19 @@ async function execute(preview){
  }
  const previous=current?.context?.kind==='file'&&(/^(et |avec |idem|plutot|pour |par )/.test(s)||/fichier|document|feuille|colonne|moyenne|total|maximum|minimum/.test(s));
  const redoContracts=current?.context?.kind==='file'&&/client|contrat/.test(s)&&new RegExp('prevoi|projection|'+F()).test(s)&&!s.includes('pigment');
- const attachments=files.length?files.slice():redoContracts?current.attachments:previous&&!cmd&&!q.includes('@')&&!/pigment|simulation|recrut|prevoi|scenario|20(25|26|27)/.test(s)?current.attachments:[];
+ const last=lastData(),scenario=last?.context?.scenario;
+ const nextDelay=scenario&&['clients','fournisseurs'].includes(scenario.kind)&&
+  /(?:\bjours?\b|\d\s*j\b|plus tot|plus tard|en avance|^(?:et |avec |pour |a )*\d+\s*[?!.]*$)/.test(s)&&
+  !/fournisseur|stock|delai client|recrut|pigment|budget|€|euros?/.test(s);
+ const repeatSchedule=last?.context?.schedule&&(nextDelay||justFormat(q))&&!cmd;
+ const attachments=files.length?files.slice():repeatSchedule?last.attachments:redoContracts?current.attachments:previous&&!cmd&&!q.includes('@')&&!/pigment|simulation|recrut|prevoi|scenario|20(25|26|27)/.test(s)?current.attachments:[];
 
  const action=attachments.length?'upload':'ask';
  const payload=action==='upload'?new FormData():questionPayload(q);
  if(action==='upload'){
   payload.set('question',q);
+  if(scenario&&(repeatSchedule||files.length&&last?.report?.pending&&['clients','fournisseurs'].includes(scenario.kind)))
+   payload.set('scenario',JSON.stringify(scenario));
   for(const file of attachments)payload.append('file',file)
  }
  const id=++job,ctrl=new AbortController();pendingRequest=ctrl;

@@ -15,6 +15,7 @@ function validationMessage(detail: unknown) {
     case "periode":
     case "year":
     case "months": return "Choisissez une période disponible dans le dossier.";
+    case "scenario":
     case "portefeuille":
     case "state": return "Vérifiez les valeurs du scénario avant de le recalculer.";
     case "transport_pct": return "Indiquez une baisse du transport entre 0 et 50 %.";
@@ -135,4 +136,3 @@ export async function POST(request: Request, { params }: { params: { action: str
     return error(502, "Mon acolyte ne répond pas. Réessayez dans un instant.");
   }
 }
-

@@ -16,6 +16,15 @@ async function report() {
     }
     cursor = page.cursor;
   } while (cursor);
+  if (process.argv[2] === "--sync") {
+    const { synchroniser } = await import("../lib/entries-supabase.mjs");
+    const debut = new Date(today + "T00:00:00Z");
+    debut.setUTCDate(debut.getUTCDate() - 29);
+    for (const [jour, total] of totals) {
+      if (jour >= debut.toISOString().slice(0, 10) && total > 0) await synchroniser(jour, total);
+    }
+    console.log("Compteurs disponibles synchronisés avec Supabase.");
+  }
   console.log("Entrées par code · Heure de Paris");
   if (today < start) {
     console.log("Le comptage débutera le 21 décembre 2026 à 00 h 00.");

@@ -35,3 +35,22 @@ test("une erreur de lecture ne remet jamais le compteur à zéro", async () => {
   await assert.rejects(readDay("test", async () => ({ statusCode: 304 })));
   await assert.rejects(increment(start, async () => { throw Error("Indisponible"); }, () => assert.fail()));
 });
+
+test("seuls le jour et le total sont transmis, sans recompter lors d’une reprise", async () => {
+  const { enregistrer } = await import("../lib/entries-supabase.mjs");
+  const transmissions = [];
+  let compteur = 0;
+  await enregistrer(start, async () => ++compteur, async (...args) => {
+    transmissions.push(args);
+    if (transmissions.length === 1) throw Error("Interruption");
+  });
+  assert.equal(compteur, 1);
+  assert.deepEqual(transmissions, [[start, 1], [start, 1]]);
+});
+
+test("une écriture privée en échec ne transmet jamais de faux total", async () => {
+  const { enregistrer } = await import("../lib/entries-supabase.mjs");
+  let transmis = false;
+  await assert.rejects(enregistrer(start, async () => { throw Error("Indisponible"); }, async () => { transmis = true; }));
+  assert.equal(transmis, false);
+});
